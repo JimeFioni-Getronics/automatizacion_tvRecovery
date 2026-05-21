@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  hive-site.xml — Entorno de simulación tv_recovery
+
+  Basado en el hive-site.xml original de apache/hive:4.0.0 +
+  ajustes de autenticación para compatibilidad con pyhive.
+
+  IMPORTANTE: NO remover tez.local.mode=true ni mapreduce.framework.name=local.
+  Sin ellos, Tez/MR intentan conectar a un cluster YARN inexistente y cuelgan.
+-->
+<configuration>
+
+    <!-- =========================================================
+         Propiedades originales de apache/hive:4.0.0 — NO MODIFICAR
+         ========================================================= -->
+
+    <property>
+        <name>hive.server2.enable.doAs</name>
+        <value>false</value>
+    </property>
+
+    <!-- Deshabilitar progress inline de Tez (interfiere con logs) -->
+    <property>
+        <name>hive.tez.exec.inplace.progress</name>
+        <value>false</value>
+    </property>
+
+    <!-- Directorio scratch para jobs temporales -->
+    <property>
+        <name>hive.exec.scratchdir</name>
+        <value>/opt/hive/scratch_dir</value>
+    </property>
+
+    <property>
+        <name>hive.user.install.directory</name>
+        <value>/opt/hive/install_dir</value>
+    </property>
+
+    <!-- CRÍTICO: fetch local optimizado en Tez local mode -->
+    <property>
+        <name>tez.runtime.optimize.local.fetch</name>
+        <value>true</value>
+    </property>
+
+    <property>
+        <name>hive.exec.submit.local.task.via.child</name>
+        <value>false</value>
+    </property>
+
+    <!-- CRÍTICO: usar MapReduce local (no YARN) -->
+    <property>
+        <name>mapreduce.framework.name</name>
+        <value>local</value>
+    </property>
+
+    <!-- CRÍTICO: Tez en modo local (sin cluster YARN) -->
+    <property>
+        <name>tez.local.mode</name>
+        <value>true</value>
+    </property>
+
+    <!-- Motor de ejecución: Tez (incluido en la imagen) -->
+    <property>
+        <name>hive.execution.engine</name>
+        <value>tez</value>
+    </property>
+
+    <!-- Directorio de warehouse (datos de tablas Hive) -->
+    <property>
+        <name>hive.metastore.warehouse.dir</name>
+        <value>/opt/hive/data/warehouse</value>
+    </property>
+
+    <!-- Deshabilitar autenticación de eventos del metastore -->
+    <property>
+        <name>metastore.metastore.event.db.notification.api.auth</name>
+        <value>false</value>
+    </property>
+
+
+    <!-- =========================================================
+         Ajustes adicionales para compatibilidad con pyhive
+         ========================================================= -->
+
+    <!-- Autenticación NOSASL: compatible con pyhive (auth por defecto = NOSASL)
+         La imagen usa NONE por defecto; NOSASL también funciona con pyhive. -->
+    <property>
+        <name>hive.server2.authentication</name>
+        <value>NOSASL</value>
+    </property>
+
+    <!-- Evitar warnings de estadísticas en el entorno de pruebas -->
+    <property>
+        <name>hive.stats.autogather</name>
+        <value>false</value>
+    </property>
+
+</configuration>

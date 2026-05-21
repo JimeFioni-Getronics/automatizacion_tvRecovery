@@ -1,0 +1,143 @@
+# ============================================================
+# Entorno de simulación para TV Recovery
+# Servicios: Teradata (PostgreSQL), Hive, SFTP, ControlM mock, MailHog
+#
+# Uso:
+#   docker-compose up -d
+#   docker-compose down
+#   docker-compose logs -f [servicio]
+#
+# Ver CREDENCIALES.md para usuarios y contraseñas.
+# ============================================================
+
+version: '3.8'
+
+services:
+
+  # ============================================================
+  # TERADATA SIMULATION — PostgreSQL 16
+  # Puerto: 5432
+  # Emula los schemas AR_PROD_HUB_*, AR_PROD_SANDBOX
+  # ============================================================
+  teradata-sim:
+    image: postgres:16
+    container_name: tv_teradata_sim
+    environment:
+      POSTGRES_USER: tvrecovery
+      POSTGRES_PASSWORD: tv_recovery_pass_2024
+      POSTGRES_DB: teradata_sim
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./teradata-sim/init:/docker-entrypoint-initdb.d:ro
+      - teradata_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tvrecovery -d teradata_sim"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  # ============================================================
+  # HADOOP / HIVE — Apache Hive 4.0 Standalone
+  # Puerto HiveServer2: 10000
+  # Puerto Web UI:      10002
+  # Database: trafico (tablas gvp_iptv_calicux, etc.)
+  # ============================================================
+  hive:
+    image: apache/hive:4.0.0
+    container_name: tv_hive
+    environment:
+      SERVICE_NAME: hiveserver2
+      # NO usar IS_RESUME=true en instancia nueva: omite la inicialización del esquema
+    ports:
+      - "10000:10000"
+      - "10002:10002"
+    volumes:
+      - ./hive/conf/hive-site.xml:/opt/hive/conf/hive-site.xml:ro
+      - hive_data:/opt/hive/data
+    healthcheck:
+      # Verifica si el puerto 10000 está escuchando (bash /dev/tcp — disponible sin nc/curl)
+      test: ["CMD-SHELL", "bash -c '(echo > /dev/tcp/localhost/10000) 2>/dev/null && exit 0 || exit 1'"]
+      interval: 20s
+      timeout: 10s
+      retries: 20
+      start_period: 120s
+    restart: unless-stopped
+
+  hive-init:
+    image: apache/hive:4.0.0
+    container_name: tv_hive_init
+    depends_on:
+      hive:
+        condition: service_healthy
+    # Sobreescribir el entrypoint de la imagen para ejecutar solo beeline
+    entrypoint: /bin/bash
+    command: >
+      -c "
+        echo '=== Inicializando tablas Hive ===' &&
+        /opt/hive/bin/beeline -u 'jdbc:hive2://hive:10000/;auth=noSasl' -f /init.hql &&
+        echo '=== Hive init completado OK ==='
+      "
+    volumes:
+      - ./hive/init.hql:/init.hql:ro
+    restart: "no"
+
+  # ============================================================
+  # SFTP SERVER — atmoz/sftp
+  # Puerto: 2222 (mapeado al 22 interno)
+  # Usuario: TZ000212  Password: sftp_test_123
+  # Ruta IPTV: /Argentina/IPTV/CALICUX/
+  # ============================================================
+  sftp:
+    image: atmoz/sftp:latest
+    container_name: tv_sftp
+    ports:
+      - "2222:22"
+    volumes:
+      - ./sftp/sftp.d:/etc/sftp.d:ro
+      - sftp_data:/home/TZ000212
+    command: TZ000212:sftp_test_123:1001
+    restart: unless-stopped
+
+  # ============================================================
+  # CONTROLM MOCK — API REST simulada (Flask)
+  # Puerto: 8443
+  # Simula: /session/login, /run/job, /run/jobs/status
+  # (Solo necesario cuando mock_mode: false en config)
+  # ============================================================
+  controlm-mock:
+    build:
+      context: ./controlm-mock
+      dockerfile: Dockerfile
+    container_name: tv_controlm_mock
+    ports:
+      - "8443:8443"
+    environment:
+      CONTROLM_USER: ctmadmin
+      CONTROLM_PASSWORD: ctm_mock_pass_2024
+      JOB_DURATION_SECONDS: 5
+    restart: unless-stopped
+
+  # ============================================================
+  # MAILHOG — SMTP + Web UI para testing de emails
+  # SMTP Puerto: 2525 (mapeado al 1025 interno)
+  # Web UI:      http://localhost:8025
+  # ============================================================
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: tv_mailhog
+    ports:
+      - "2525:1025"
+      - "8025:8025"
+    restart: unless-stopped
+
+volumes:
+  teradata_data:
+    name: tv_teradata_data
+  hive_data:
+    name: tv_hive_data
+  sftp_data:
+    name: tv_sftp_data

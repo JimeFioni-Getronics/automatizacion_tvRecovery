@@ -1,0 +1,83 @@
+# ============================================================
+# config.yaml.example
+# Copiar este archivo como config.yaml y completar los valores
+# NUNCA commitear config.yaml con credenciales reales
+# ============================================================
+
+teradata:
+  host: "HOST_TERADATA"
+  user: "USUARIO_TERADATA"
+  password: "PASSWORD_TERADATA"
+
+sftp:
+  host: "10.25.205.59"              # No cambiar
+  user: "TZ000212"                   # No cambiar
+  password: "PASSWORD_SFTP"
+  base_path: "/Argentina/IPTV/CALICUX/"   # No cambiar
+  local_download_path: "/tmp/tv_recovery/sftp_downloads/"
+
+hive:
+  host: "HOST_HIVE"
+  port: 10000
+  user: "USUARIO_HIVE"
+  database: "trafico"               # No cambiar
+
+controlm:
+  api_url: "http://HOST_CONTROLM:8443/automation-api"
+  user: "USUARIO_CONTROLM"
+  password: "PASSWORD_CONTROLM"
+  job_name: "HDP_GVP_D_QG"         # No cambiar
+  server: "CTMDS01"                 # No cambiar
+  mock_mode: true                   # Cambiar a false cuando se integre la API real
+
+notificaciones:
+  smtp_host: "HOST_SMTP"
+  smtp_port: 587
+  smtp_user: "mail@empresa.com"
+  smtp_password: "PASSWORD_MAIL"
+  destinatarios:
+    - "equipo@empresa.com"
+  remitente: "tv-recovery-bot@empresa.com"
+
+recovery:
+  umbral_registros: 6000000         # No cambiar sin validar con el área de negocio
+  dias_deteccion: 20
+  dias_short_recovery: 2
+  max_reintentos_job: 3
+  intervalo_polling_job: 60
+  timeout_job: 7200
+
+procesos:
+  recovery: [99, 142, 143]          # No cambiar
+  holdear: [100, 101, 102, 103, 104, 51, 50]  # No cambiar
+  proceso_id_log: 291486            # No cambiar
+  transferencia_id_recovery: 99     # No cambiar
+
+tablas:
+  parametros: "AR_PROD_HUB_DATA.PARAMETROS_TRANSFERENCIA_GENERICA"
+  log_ejecucion: "AR_PROD_HUB_LOG.LOG_PROCESO_ULTIMA_EJECUCION"
+  wrk_consumo: "AR_PROD_HUB_WORK.GVP_CONSUMO_TV_WRK"
+  destino_control: "AR_PROD_HUB_DIM_VW.F_TR_Consumos_TV_D"
+  calendario: "AR_PROD_HUB_DIM_VW.D_CALENDARIO"
+  recovery_log: "AR_PROD_SANDBOX.TV_RECOVERY_LOG"
+  backup_parametros: "AR_PROD_SANDBOX.PARAMETROS_TRANSFERENCIA_GENERICA_BKP"
+  backup_log_ejecucion: "AR_PROD_SANDBOX.LOG_PROCESO_ULTIMA_EJECUCION_BKP"
+
+hadoop_tablas_fuente:
+  - "trafico.gvp_iptv_users"
+  - "trafico.gvp_ott_users"
+  - "trafico.gvp_iptv_calicux"
+  - "trafico.gvp_ott_youbora"
+
+cadena_jobs:
+  - "GVP_Consumos_LIVE_WRK"
+  - "GVP_Consumos_ATV_WRK"
+  - "GVP_Consumos_VOD_WRK"
+  - "GVP_Suscripcion_Fechas_TV"
+  - "D_Suscripcion_Fechas_TV_UPD"
+  - "F_TR_Consumos_TV_D"
+  - "F_AS_Sesiones_TV_M"
+
+filtro_origen_original: "And Fecha between (Current_Date - 2) / 1 + 19000000 AND (Current_Date - 1) / 1 + 19000000"
+agrupador_cd_original: "HDP_GVP_D_QG"
+agrupador_cd_hold: "HDP_GVP_D_QG_HOLD"

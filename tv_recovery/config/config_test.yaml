@@ -1,0 +1,139 @@
+# ============================================================
+# config_test.yaml -- Configuracion para el entorno de simulacion local
+#
+# Uso:
+#   1. Levantar los contenedores: cd servicios && docker-compose up -d
+#   2. Copiar el shim: copy servicios\teradatasql_shim\teradatasql.py tv_recovery\
+#   3. Renombrar este archivo a config.yaml (o cambiar la ruta en main.py)
+#   4. Ejecutar: python main.py
+#
+# Ver servicios/CREDENCIALES.md para el detalle completo de credenciales.
+# ============================================================
+
+# ----------------------------------------------------------------
+# TERADATA (simulado con PostgreSQL)
+# Puerto: 5432 | El shim teradatasql.py redirige la conexion
+# ----------------------------------------------------------------
+teradata:
+  host: "localhost"
+  user: "tvrecovery"
+  password: "tv_recovery_pass_2024"
+  database: "teradata_sim"
+
+# ----------------------------------------------------------------
+# SFTP
+# Puerto: 2222 (mapeado al 22 interno del contenedor)
+# Archivos de muestra en /Argentina/IPTV/CALICUX/
+# ----------------------------------------------------------------
+sftp:
+  host: "localhost"
+  port: 2222
+  user: "TZ000212"
+  password: "sftp_test_123"
+  base_path: "/Argentina/IPTV/CALICUX/"
+  local_download_path: "/tmp/tv_recovery/sftp_downloads/"
+
+# ----------------------------------------------------------------
+# HIVE (Apache Hive 4 standalone)
+# Puerto: 10000
+# Requiere: pip install pyhive thrift thrift-sasl
+# ----------------------------------------------------------------
+hive:
+  host: "localhost"
+  port: 10000
+  user: "hive"
+  database: "trafico"
+
+# ----------------------------------------------------------------
+# CONTROLM
+# mock_mode: true  -> usa la simulacion interna de Python (recomendado)
+# mock_mode: false -> usa el mock server Flask en localhost:8443
+# ----------------------------------------------------------------
+controlm:
+  api_url: "http://localhost:8443/automation-api"
+  user: "ctmadmin"
+  password: "ctm_mock_pass_2024"
+  job_name: "HDP_GVP_D_QG"
+  server: "CTMDS01"
+  mock_mode: true   # Cambiar a false para usar el mock server Docker
+
+# ----------------------------------------------------------------
+# NOTIFICACIONES (MailHog -- captura los mails sin enviarlos)
+# Ver mails recibidos en: http://localhost:8025
+# ----------------------------------------------------------------
+notificaciones:
+  smtp_host: "localhost"
+  smtp_port: 2525
+  smtp_user: ""
+  smtp_password: ""
+  destinatarios:
+    - "equipo-pruebas@tvrecovery.local"
+    - "operaciones@tvrecovery.local"
+  remitente: "tv-recovery-bot@tvrecovery.local"
+
+# ----------------------------------------------------------------
+# PARAMETROS DE RECOVERY
+# umbral_registros: 100 (produccion: 6.000.000)
+# Ajustado para que los 200 registros/fecha del seed sean "OK"
+# y las 2 fechas con 0 registros disparen el recovery.
+# ----------------------------------------------------------------
+recovery:
+  umbral_registros: 100          # PRODUCCION: 6000000
+  dias_deteccion: 20
+  dias_short_recovery: 2
+  max_reintentos_job: 3
+  intervalo_polling_job: 3       # PRODUCCION: 60 segundos
+  timeout_job: 120               # PRODUCCION: 7200 segundos
+
+# ----------------------------------------------------------------
+# PROCESOS (IDs de PARAMETROS_TRANSFERENCIA_GENERICA)
+# Mismos que produccion -- no cambiar
+# ----------------------------------------------------------------
+procesos:
+  recovery: [99, 142, 143]
+  holdear: [100, 101, 102, 103, 104, 51, 50]
+  proceso_id_log: 291486
+  transferencia_id_recovery: 99
+
+# ----------------------------------------------------------------
+# TABLAS (nombres completos schema.tabla)
+# Se usan tal cual -- el shim maneja la compatibilidad de case
+# ----------------------------------------------------------------
+tablas:
+  parametros:        "AR_PROD_HUB_DATA.PARAMETROS_TRANSFERENCIA_GENERICA"
+  log_ejecucion:     "AR_PROD_HUB_LOG.LOG_PROCESO_ULTIMA_EJECUCION"
+  wrk_consumo:       "AR_PROD_HUB_WORK.GVP_CONSUMO_TV_WRK"
+  destino_control:   "AR_PROD_HUB_DIM_VW.F_TR_Consumos_TV_D"
+  calendario:        "AR_PROD_HUB_DIM_VW.D_CALENDARIO"
+  recovery_log:      "AR_PROD_SANDBOX.TV_RECOVERY_LOG"
+  backup_parametros: "AR_PROD_SANDBOX.PARAMETROS_TRANSFERENCIA_GENERICA_BKP"
+  backup_log_ejecucion: "AR_PROD_SANDBOX.LOG_PROCESO_ULTIMA_EJECUCION_BKP"
+
+# ----------------------------------------------------------------
+# TABLAS FUENTE HADOOP
+# ----------------------------------------------------------------
+hadoop_tablas_fuente:
+  - "trafico.gvp_iptv_users"
+  - "trafico.gvp_ott_users"
+  - "trafico.gvp_iptv_calicux"
+  - "trafico.gvp_ott_youbora"
+
+# ----------------------------------------------------------------
+# CADENA DE JOBS (en orden de ejecucion)
+# En simulacion, ControlM mock los marca como "Ended OK" automaticamente
+# ----------------------------------------------------------------
+cadena_jobs:
+  - "GVP_Consumos_LIVE_WRK"
+  - "GVP_Consumos_ATV_WRK"
+  - "GVP_Consumos_VOD_WRK"
+  - "GVP_Suscripcion_Fechas_TV"
+  - "D_Suscripcion_Fechas_TV_UPD"
+  - "F_TR_Consumos_TV_D"
+  - "F_AS_Sesiones_TV_M"
+
+# ----------------------------------------------------------------
+# VALORES PARA ROLLBACK (no cambiar -- son los valores de produccion)
+# ----------------------------------------------------------------
+filtro_origen_original: "And Fecha between (Current_Date - 2) / 1 + 19000000 AND (Current_Date - 1) / 1 + 19000000"
+agrupador_cd_original: "HDP_GVP_D_QG"
+agrupador_cd_hold: "HDP_GVP_D_QG_HOLD"

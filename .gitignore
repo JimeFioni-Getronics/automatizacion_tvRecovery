@@ -1,0 +1,66 @@
+# ============================================================
+# .gitignore raíz del proyecto TV Recovery
+# ============================================================
+
+# ------------------------------------------------------------
+# Archivos de datos pesados / archivos operativos
+# (se envían por separado si se necesitan)
+# ------------------------------------------------------------
+*.bz2
+*.zip
+*.gz
+*.tar
+
+# ------------------------------------------------------------
+# Configuración local de Claude Code
+# (settings.local.json es específico de cada máquina —
+#  contiene permisos de herramientas configurados localmente)
+# ------------------------------------------------------------
+.claude/settings.local.json
+
+# ------------------------------------------------------------
+# Python
+# (cubierto también en tv_recovery/.gitignore pero
+#  lo incluimos aquí para la raíz del proyecto)
+# ------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+env/
+.venv/
+.python-version
+
+# ------------------------------------------------------------
+# Logs y estado temporal de ejecuciones
+# ------------------------------------------------------------
+logs/
+*.log
+/tmp/tv_recovery/
+
+# ------------------------------------------------------------
+# Credenciales reales (nunca commitear)
+# El archivo de pruebas (config_test.yaml) SÍ se versiona.
+# ------------------------------------------------------------
+tv_recovery/config/config.yaml
+
+# ------------------------------------------------------------
+# IDE
+# ------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ------------------------------------------------------------
+# Sistema operativo
+# ------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
